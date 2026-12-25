@@ -7,19 +7,24 @@
 __pycache__/
 *.py[cod]
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
 
-# Django database
+# Django databases
 db.sqlite3
+*.sqlite3
+*.db
 
 # Test and coverage files
 .coverage
 htmlcov/
+.pytest_cache/
+.ipynb_checkpoints/
 
 # IDE and editor files
 .vscode/
+.idea/
 
 # Operating system files
 .DS_Store
@@ -28,6 +33,10 @@ desktop.ini
 
 # Dataset files and generated data
 datasets/*.csv
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
 
 # Model artifacts (keep the final V2 bundle)
 models/*.joblib
@@ -37,3 +46,24 @@ models/*.joblib
 external_model_predictions_v2.csv
 phishing_model_test_predictions_v2.csv
 phishing_model_misclassified_records.csv
+controlled_v1_v2_comparison.csv
+controlled_v1_v2_thresholds.csv
+dataset_summary.txt
+domain_split_model_comparison.csv
+error_feature_summary.csv
+false_negative_domains.csv
+feature_extraction_comparison_v1_v2.csv
+feature_importance.csv
+final_unseen_domain_results.csv
+final_unseen_domain_results_v2.csv
+final_validation_thresholds.csv
+final_validation_thresholds_v2.csv
+https_feature_ablation_results_v2.csv
+https_feature_experiment.csv
+misclassified_urls.csv
+misclassified_urls_detailed.csv
+model_comparison.csv
+threshold_comparison.csv
+
+# Local Git metadata backup
+git_metadata_backup/
