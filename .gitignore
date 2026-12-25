@@ -1,0 +1,39 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Django database
+db.sqlite3
+
+# Test and coverage files
+.coverage
+htmlcov/
+
+# IDE and editor files
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dataset files and generated data
+datasets/*.csv
+
+# Model artifacts (keep the final V2 bundle)
+models/*.joblib
+!models/phishing_model_bundle_v2.joblib
+
+# Generated experiment outputs
+external_model_predictions_v2.csv
+phishing_model_test_predictions_v2.csv
+phishing_model_misclassified_records.csv

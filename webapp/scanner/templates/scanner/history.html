@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Scan History | PhishGuard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 8%;
+            border-bottom: 1px solid #263247;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        .back-link {
+            color: #93c5fd;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 55px auto;
+            padding: 0 22px;
+        }
+
+        h1 {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: #9ca3af;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .table-card {
+            background: #151f32;
+            border: 1px solid #29364d;
+            border-radius: 12px;
+            padding: 22px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px 12px;
+            border-bottom: 1px solid #29364d;
+            font-size: 14px;
+        }
+
+        th {
+            color: #93c5fd;
+            background: #1c2a40;
+        }
+
+        td {
+            color: #d1d5db;
+        }
+
+        .phishing {
+            color: #fca5a5;
+            font-weight: bold;
+        }
+
+        .legitimate {
+            color: #86efac;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            color: #9ca3af;
+            padding: 35px;
+        }
+
+        .disclaimer {
+            margin-top: 20px;
+            color: #9ca3af;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">PhishGuard</div>
+    <a href="/" class="back-link">← Back to Scanner</a>
+</header>
+
+<main class="container">
+
+    <h1>Scan History</h1>
+
+    <p class="subtitle">
+        Review previously analyzed URLs, model predictions
+        and estimated phishing probabilities.
+    </p>
+
+    <div class="table-card">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Scanned URL</th>
+                    <th>Prediction</th>
+                    <th>Risk Score</th>
+                    <th>Scan Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for scan in scans %}
+
+                <tr>
+                    <td>{{ scan.submitted_url }}</td>
+
+                    <td>
+                        {% if scan.prediction == "Phishing" %}
+                            <span class="phishing">Phishing</span>
+                        {% else %}
+                            <span class="legitimate">Legitimate</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ scan.risk_score }}%</td>
+
+                    <td>{{ scan.scanned_at|date:"d M Y, H:i" }}</td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="4" class="empty">
+                        No scan records available yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <p class="disclaimer">
+        Note: Historical predictions are machine-learning-based
+        indicators, not guarantees of website safety or maliciousness.
+    </p>
+
+</main>
+
+</body>
+</html>
