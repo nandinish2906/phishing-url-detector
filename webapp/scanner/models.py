@@ -1,34 +1,56 @@
 
+
 from django.db import models
 
 
 class URLScan(models.Model):
 
+    # Existing fields retained for historical ML scan records
     PREDICTION_CHOICES = [
         ("Phishing", "Phishing"),
         ("Legitimate", "Legitimate"),
     ]
 
-    # URL submitted by the user
     submitted_url = models.URLField(max_length=2048)
 
-    # Machine learning prediction
     prediction = models.CharField(
         max_length=20,
-        choices=PREDICTION_CHOICES
+        choices=PREDICTION_CHOICES,
+        null=True,
+        blank=True,
     )
 
-    # Estimated phishing probability (0 to 100)
     risk_score = models.DecimalField(
         max_digits=5,
-        decimal_places=2
+        decimal_places=2,
+        null=True,
+        blank=True,
     )
 
-    # Classification threshold used by the model
     threshold = models.DecimalField(
         max_digits=4,
-        decimal_places=2
+        decimal_places=2,
+        null=True,
+        blank=True,
     )
+
+    # New explainable indicator engine fields
+    indicator_score = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    indicator_max_score = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    indicator_category = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+    )
+
+    indicators = models.JSONField(default=list)
 
     # Extracted URL features
     features = models.JSONField(default=dict)
@@ -40,4 +62,4 @@ class URLScan(models.Model):
         ordering = ["-scanned_at"]
 
     def __str__(self):
-        return f"{self.submitted_url} - {self.prediction}"
+        return f"{self.submitted_url} - {self.indicator_category or self.prediction or 'Unclassified'}"

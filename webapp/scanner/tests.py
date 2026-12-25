@@ -1,11 +1,11 @@
-from .ml_service import extract_url_features as extract_url_features_v2
-from unittest.mock import patch
+
 from decimal import Decimal
 
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import URLScan
+from url_analyzer.feature_extractor_v2 import extract_url_features_v2
 
 
 class AnalyticsTests(TestCase):
@@ -20,15 +20,45 @@ class AnalyticsTests(TestCase):
         analytics = response.context["analytics"]
 
         self.assertEqual(analytics["total_scans"], 0)
-        self.assertEqual(analytics["phishing_scans"], 0)
-        self.assertEqual(analytics["legitimate_scans"], 0)
-        self.assertEqual(analytics["average_risk_score"], 0)
+        self.assertEqual(analytics["indicator_scans"], 0)
+        self.assertEqual(analytics["average_indicator_score"], 0)
 
-    def test_analytics_with_scan_records(self):
-        """Dashboard should calculate scan counts and average risk correctly."""
+    def test_analytics_with_indicator_records(self):
+        """Analytics should count indicator categories correctly."""
 
         URLScan.objects.create(
-            submitted_url="https://example-phishing.test",
+            submitted_url="https://example.com",
+            indicator_score=0,
+            indicator_max_score=50,
+            indicator_category="No configured structural warning indicators found",
+            indicators=[],
+            features={}
+        )
+
+        URLScan.objects.create(
+            submitted_url="https://example.org",
+            indicator_score=20,
+            indicator_max_score=50,
+            indicator_category="Several structural warning indicators found",
+            indicators=[],
+            features={}
+        )
+
+        response = self.client.get(reverse("home"))
+
+        analytics = response.context["analytics"]
+
+        self.assertEqual(analytics["total_scans"], 2)
+        self.assertEqual(analytics["indicator_scans"], 2)
+        self.assertEqual(analytics["no_indicator_scans"], 1)
+        self.assertEqual(analytics["several_indicator_scans"], 1)
+        self.assertEqual(analytics["average_indicator_score"], 10)
+
+    def test_historical_ml_records_are_excluded_from_indicator_analytics(self):
+        """Old ML records should remain stored but not affect new analytics."""
+
+        URLScan.objects.create(
+            submitted_url="https://old-example.com",
             prediction="Phishing",
             risk_score=Decimal("80.00"),
             threshold=Decimal("0.30"),
@@ -36,59 +66,59 @@ class AnalyticsTests(TestCase):
         )
 
         URLScan.objects.create(
-            submitted_url="https://www.google.com",
-            prediction="Legitimate",
-            risk_score=Decimal("0.23"),
-            threshold=Decimal("0.30"),
+            submitted_url="https://new-example.com",
+            indicator_score=10,
+            indicator_max_score=50,
+            indicator_category="Limited structural warning indicators found",
+            indicators=[],
             features={}
         )
 
         response = self.client.get(reverse("home"))
 
-        self.assertEqual(response.status_code, 200)
-
         analytics = response.context["analytics"]
 
         self.assertEqual(analytics["total_scans"], 2)
-        self.assertEqual(analytics["phishing_scans"], 1)
-        self.assertEqual(analytics["legitimate_scans"], 1)
-        self.assertEqual(
-            analytics["average_risk_score"],
-            Decimal("40.115")
+        self.assertEqual(analytics["indicator_scans"], 1)
+        self.assertEqual(analytics["limited_indicator_scans"], 1)
+        self.assertEqual(analytics["average_indicator_score"], 10)
+
+    def test_old_indicator_scoring_version_is_excluded_from_new_analytics(self):
+        """Historical /75 scans should not affect current /50 analytics."""
+
+        URLScan.objects.create(
+            submitted_url="https://old-example.com",
+            indicator_score=25,
+            indicator_max_score=75,
+            indicator_category="Several structural warning indicators found",
+            indicators=[],
+            features={}
         )
 
-    def test_duplicate_submissions_are_counted_separately(self):
-        """Repeated submissions should be counted as separate scan events."""
-
-        for _ in range(2):
-            URLScan.objects.create(
-                submitted_url="https://www.google.com",
-                prediction="Legitimate",
-                risk_score=Decimal("0.23"),
-                threshold=Decimal("0.30"),
-                features={}
-            )
+        URLScan.objects.create(
+            submitted_url="https://new-example.com",
+            indicator_score=10,
+            indicator_max_score=50,
+            indicator_category="Limited structural warning indicators found",
+            indicators=[],
+            features={}
+        )
 
         response = self.client.get(reverse("home"))
 
         analytics = response.context["analytics"]
 
         self.assertEqual(analytics["total_scans"], 2)
-        self.assertEqual(analytics["legitimate_scans"], 2)
+        self.assertEqual(analytics["indicator_scans"], 1)
+        self.assertEqual(analytics["limited_indicator_scans"], 1)
+        self.assertEqual(analytics["several_indicator_scans"], 0)
+        self.assertEqual(analytics["average_indicator_score"], 10)
 
 
 class ScannerWorkflowTests(TestCase):
 
-    @patch("scanner.views.predict_url")
-    def test_valid_url_submission(self, mock_predict):
-        """A valid scan should be predicted and saved."""
-
-        mock_predict.return_value = {
-            "prediction": "Legitimate",
-            "risk_score": Decimal("0.23"),
-            "threshold": Decimal("0.30"),
-            "features": {"URLLength": 19}
-        }
+    def test_valid_url_submission(self):
+        """A valid URL should be analyzed and saved using static indicators."""
 
         response = self.client.post(
             reverse("home"),
@@ -100,19 +130,26 @@ class ScannerWorkflowTests(TestCase):
 
         scan = URLScan.objects.first()
 
-        self.assertEqual(scan.submitted_url, "https://www.google.com")
-        self.assertEqual(scan.prediction, "Legitimate")
-        self.assertEqual(scan.risk_score, Decimal("0.23"))
-
-        mock_predict.assert_called_once_with(
+        self.assertEqual(
+            scan.submitted_url,
             "https://www.google.com"
         )
 
-    @patch("scanner.views.predict_url")
-    def test_invalid_url_submission(self, mock_predict):
-        """An invalid URL should display an error and not save a scan."""
+        self.assertEqual(scan.indicator_score, 0)
 
-        mock_predict.side_effect = ValueError("Invalid URL")
+        self.assertEqual(
+            scan.indicator_category,
+            "No configured structural warning indicators found"
+        )
+
+        self.assertIsInstance(scan.features, dict)
+        self.assertIsInstance(scan.indicators, list)
+
+        self.assertIsNotNone(response.context["result"])
+        self.assertIsNone(response.context["error"])
+
+    def test_invalid_url_submission(self):
+        """An invalid URL should display an error and not save a scan."""
 
         response = self.client.post(
             reverse("home"),
@@ -121,7 +158,7 @@ class ScannerWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(URLScan.objects.count(), 0)
-        self.assertEqual(response.context["error"], "Invalid URL")
+        self.assertIsNotNone(response.context["error"])
 
     def test_empty_url_submission(self):
         """An empty submission should display an error."""
@@ -133,18 +170,40 @@ class ScannerWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(URLScan.objects.count(), 0)
+
         self.assertEqual(
             response.context["error"],
             "Please enter a URL."
         )
 
     def test_scan_history_page(self):
-        """The history page should display recorded scan events."""
+        """History should display indicator-based scan records."""
 
         URLScan.objects.create(
             submitted_url="https://www.google.com",
-            prediction="Legitimate",
-            risk_score=Decimal("0.23"),
+            indicator_score=0,
+            indicator_category="No configured structural warning indicators found",
+            indicators=[],
+            features={}
+        )
+
+        response = self.client.get(reverse("scan_history"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["scans"]), 1)
+
+        self.assertEqual(
+            response.context["scans"][0].submitted_url,
+            "https://www.google.com"
+        )
+
+    def test_scan_history_preserves_historical_ml_records(self):
+        """Old ML records should remain visible in scan history."""
+
+        URLScan.objects.create(
+            submitted_url="https://old-example.com",
+            prediction="Phishing",
+            risk_score=Decimal("80.00"),
             threshold=Decimal("0.30"),
             features={}
         )
@@ -153,10 +212,6 @@ class ScannerWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["scans"]), 1)
-        self.assertEqual(
-            response.context["scans"][0].submitted_url,
-            "https://www.google.com"
-        )
 
 
 class URLFeatureExtractorSecurityTests(TestCase):
@@ -185,7 +240,7 @@ class URLFeatureExtractorSecurityTests(TestCase):
         self.assertEqual(features["IsHTTPS"], 1)
 
     def test_rejects_multiple_trailing_dots_in_hostname(self):
-        """Multiple trailing dots in a hostname should be rejected."""
+        """Multiple trailing dots should be rejected."""
 
         with self.assertRaises(ValueError):
             extract_url_features_v2(
@@ -244,7 +299,6 @@ class URLFeatureExtractorSecurityTests(TestCase):
         with self.assertRaises(ValueError):
             extract_url_features_v2("")
 
-
     def test_rejects_url_exceeding_maximum_length(self):
         """URLs longer than 2048 characters should be rejected."""
 
@@ -254,12 +308,9 @@ class URLFeatureExtractorSecurityTests(TestCase):
             extract_url_features_v2(long_url)
 
     def test_rejects_url_exceeding_maximum_length_with_surrounding_spaces(self):
-        """The original input length should be checked before stripping."""
+        """Original input length should be checked before stripping."""
 
         long_url = " " + ("a" * 2048)
 
         with self.assertRaises(ValueError):
             extract_url_features_v2(long_url)
-
-
-
