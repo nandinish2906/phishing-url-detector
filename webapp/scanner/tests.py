@@ -1,7 +1,7 @@
-
+from unittest.mock import patch
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from .models import URLScan
@@ -117,6 +117,19 @@ class AnalyticsTests(TestCase):
 
 class ScannerWorkflowTests(TestCase):
 
+    def test_post_without_csrf_token_is_rejected(self):
+        """POST requests without a CSRF token should be rejected."""
+
+        csrf_client = Client(enforce_csrf_checks=True)
+
+        response = csrf_client.post(
+            reverse("home"),
+            {"url": "https://example.com"}
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(URLScan.objects.count(), 0)
+
     def test_valid_url_submission(self):
         """A valid URL should be analyzed and saved using static indicators."""
 
@@ -159,6 +172,23 @@ class ScannerWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(URLScan.objects.count(), 0)
         self.assertIsNotNone(response.context["error"])
+
+    @patch(
+        "scanner.views.analyze_url_indicators",
+        side_effect=ValueError("Analysis failed.")
+    )
+    def test_failed_indicator_analysis_does_not_save_scan(self, mock_analyzer):
+        """A failed indicator analysis should not create a database record."""
+
+        response = self.client.post(
+            reverse("home"),
+            {"url": "https://example.com"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(URLScan.objects.count(), 0)
+        self.assertEqual(response.context["error"], "Analysis failed.")
+        mock_analyzer.assert_called_once()
 
     def test_empty_url_submission(self):
         """An empty submission should display an error."""
@@ -212,6 +242,48 @@ class ScannerWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["scans"]), 1)
+
+    def test_scan_history_escapes_html_in_submitted_url(self):
+        """HTML in a submitted URL should be escaped in scan history."""
+
+        malicious_url = "https://example.com/<script>alert(1)</script>"
+
+        URLScan.objects.create(
+            submitted_url=malicious_url,
+            indicator_score=0,
+            indicator_max_score=50,
+            indicator_category="No configured structural warning indicators found",
+            indicators=[],
+            features={}
+        )
+
+        response = self.client.get(reverse("scan_history"))
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            b"&lt;script&gt;alert(1)&lt;/script&gt;",
+            response.content
+        )
+
+        self.assertNotIn(
+            b"<script>alert(1)</script>",
+            response.content
+        )
+
+    def test_scan_history_displays_at_most_50_records(self):
+        """Scan history should display no more than 50 records."""
+
+        for index in range(55):
+            URLScan.objects.create(
+                submitted_url=f"https://example.com/test-{index}",
+                features={}
+            )
+
+        response = self.client.get(reverse("scan_history"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["scans"]), 50)
 
 
 class URLFeatureExtractorSecurityTests(TestCase):

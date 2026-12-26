@@ -34,12 +34,20 @@ def analyze_url_indicators(features):
             f"Missing required features: {', '.join(missing)}"
         )
 
+    if any(
+        isinstance(features[name], bool)
+        for name in required_features
+    ):
+        raise ValueError(
+            "Required feature values must be numeric, not boolean."
+        )
+
     try:
         values = {
             name: float(features[name])
             for name in required_features
         }
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("Required feature values must be numeric.")
 
     if not all(math.isfinite(value) for value in values.values()):

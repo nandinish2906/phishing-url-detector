@@ -84,31 +84,36 @@ class TestFeatureExtractorV2(unittest.TestCase):
         with self.assertRaises(ValueError):
             extract_url_features_v2("https://example.com:0")
 
-    # Test 12: Reject embedded credentials
+    # Test 12: Reject URL with a port but no hostname
+    def test_reject_missing_hostname_with_port(self):
+        with self.assertRaises(ValueError):
+            extract_url_features_v2("https://:80/")
+
+    # Test 13: Reject embedded credentials
     def test_reject_credentials(self):
         with self.assertRaises(ValueError):
             extract_url_features_v2(
                 "https://user:password@example.com"
             )
 
-    # Test 13: Reject invalid percent encoding
+    # Test 14: Reject invalid percent encoding
     def test_reject_invalid_percent_encoding(self):
         with self.assertRaises(ValueError):
             extract_url_features_v2("https://example.com/%ZZ")
 
-    # Test 14: Reject whitespace
+    # Test 15: Reject whitespace
     def test_reject_whitespace(self):
         with self.assertRaises(ValueError):
             extract_url_features_v2(
                 "https://example.com/path with space"
             )
 
-    # Test 15: Reject localhost
+    # Test 16: Reject localhost
     def test_reject_localhost(self):
         with self.assertRaises(ValueError):
             extract_url_features_v2("http://localhost")
 
-    # Test 16: Reject unrecognized public suffix
+    # Test 17: Reject unrecognized public suffix
     def test_reject_unrecognized_suffix(self):
         with self.assertRaises(ValueError):
             extract_url_features_v2("https://例え.テスト")

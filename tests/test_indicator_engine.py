@@ -179,6 +179,21 @@ class IndicatorEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.analyze({"URLLength": -math.inf})
 
+    def test_boolean_url_length_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.analyze({"URLLength": True})
+
+    def test_boolean_subdomain_count_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.analyze({"NoOfSubDomain": True})
+
+    def test_very_large_integer_is_rejected_cleanly(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "Required feature values must be numeric."
+        ):
+            self.analyze({"URLLength": 10**10000})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -132,12 +132,11 @@ def extract_url_features_v2(url):
     except ValueError as error:
         raise ValueError(f"Invalid URL: {error}") from error
 
-    
-
-        if not hostname:
-          raise ValueError("URL must contain a valid hostname.")
+    if not hostname:
+        raise ValueError("URL must contain a valid hostname.")
 
     # Normalize hostname.
+
     if hostname.endswith("."):
         hostname = hostname[:-1]
 
