@@ -135,6 +135,8 @@ The current homepage scanner follows a static-analysis workflow.
 
 10\. The user sees the analysis result and updated dashboard analytics.
 
+The homepage dashboard presents the analytics through four summary cards, a doughnut chart showing indicator category distribution, and a bar chart showing the indicator scan overview. A recent scan activity table displays up to the five latest scan records. Historical ML records are identified separately from current indicator-based results.
+
 
 
 ### 3.2 Scanner Workflow Diagram
