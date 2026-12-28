@@ -415,7 +415,32 @@ A score of zero does not guarantee that a URL is legitimate. Similarly, a high s
 
 The engine evaluates configured structural characteristics rather than website reputation, page content, or real-time threat intelligence.
 
+### 5.5 Input Validation
 
+Before evaluating scoring rules, the indicator engine validates its input.
+
+The engine requires the following seven features:
+
+- `URLLength`
+- `IsDomainIP`
+- `NoOfSubDomain`
+- `HasObfuscation`
+- `NoOfObfuscatedChar`
+- `NoOfQMarkInURL`
+- `NoOfEqualsInURL`
+
+Input validation includes:
+
+- The input must be a dictionary.
+- All required features must be present.
+- Boolean values are rejected, even though Python treats booleans as integers.
+- Required feature values must be convertible to numeric values.
+- Non-finite values, including NaN and infinity, are rejected.
+- Negative values are rejected.
+- All seven required features must contain whole-number values.
+- `IsDomainIP` and `HasObfuscation` must each be either 0 or 1.
+
+Invalid input raises a `ValueError` with an explanatory message. Optional features not used by the scoring rules are not required by the indicator engine.
 
 ## 6. Database Architecture
 
@@ -1268,11 +1293,13 @@ Further testing is required for:
 
 - Missing or corrupted model bundles.
 
+The indicator engine also has some validation cases that are implemented but not explicitly covered by its current automated tests:
 
+- Rejection of non-dictionary input.
+- Rejection when multiple required features are missing.
+- Rejection of invalid binary values for `HasObfuscation`.
 
 The 64-test total does not include these manual ML service smoke checks.
-
-
 
 ### 11.6 Testing approach
 
@@ -1431,16 +1458,11 @@ The current implementation provides a Django-based URL scanning application, val
 The project has completed its initial development and dependency-audit stages. Further integration, end-to-end validation, and final security review remain part of the project roadmap.
 
 
-
-
-
 ## 13. Repository Structure
 
+The public PhishGuard repository separates the Django web application, URL analysis components, machine-learning artifacts, research scripts, documentation, and automated tests.
 
-
-The repository is organized into separate areas for the Django web application, URL analysis logic, machine-learning research, trained model artifacts, and automated tests.
-
-
+The following structure represents the files tracked in the Git repository. Local-only datasets, generated outputs, environment files, databases, and temporary files are not included.
 
 ```text
 PhishGuard/
@@ -1449,6 +1471,9 @@ PhishGuard/
 ├── .gitignore
 ├── README.md
 ├── requirements.txt
+│
+├── docs/
+│   └── architecture.md
 │
 ├── models/
 │   └── phishing_model_bundle_v2.joblib
@@ -1461,6 +1486,7 @@ PhishGuard/
 ├── webapp/
 │   ├── manage.py
 │   ├── config/
+│   │   ├── __init__.py
 │   │   ├── settings.py
 │   │   ├── urls.py
 │   │   ├── asgi.py
@@ -1468,13 +1494,17 @@ PhishGuard/
 │   │
 │   └── scanner/
 │       ├── migrations/
+│       │   ├── __init__.py
 │       │   ├── 0001_initial.py
 │       │   ├── 0002_urlscan_indicator_category_urlscan_indicator_score_and_more.py
 │       │   └── 0003_urlscan_indicator_max_score.py
+│       │
 │       ├── templates/
 │       │   └── scanner/
 │       │       ├── home.html
 │       │       └── history.html
+│       │
+│       ├── __init__.py
 │       ├── admin.py
 │       ├── apps.py
 │       ├── ml_service.py
@@ -1484,48 +1514,73 @@ PhishGuard/
 │       └── views.py
 │
 ├── tests/
+│   ├── __init__.py
 │   ├── test_feature_extractor_v2.py
 │   ├── test_feature_extractor_v2_unit.py
 │   ├── test_indicator_engine.py
 │   └── test_ml_service.py
 │
-└── datasets/                 (local data; CSV files are Git-ignored)
+├── analyze_dataset.py
+├── analyze_errors_v2.py
+├── analyze_external_https_errors_v2.py
+├── analyze_feature_limits.py
+├── analyze_misclassifications.py
+├── audit_feature_extractor.py
+├── audit_feature_extractor_v2.py
+├── check_external_overlap.py
+├── check_feature_collisions.py
+├── check_training_data.py
+├── check_training_data_v2.py
+├── compare_feature_extraction_v1_v2.py
+├── compare_https_feature.py
+├── compare_https_feature_v2.py
+├── compare_training_external_features_v2.py
+├── compare_v1_v2_controlled.py
+├── evaluate_external_model_v2.py
+├── evaluate_unseen_domains.py
+├── final_threshold_validation.py
+├── final_threshold_validation_v2.py
+├── find_similar_urls.py
+├── inspect_dataset.py
+├── inspect_example_tree.py
+├── inspect_external_bias.py
+├── inspect_external_predictions_v2.py
+├── inspect_failed_v2.py
+├── inspect_feature_changes_v1_v2.py
+├── inspect_url_pattern_bias.py
+├── investigate_model_features.py
+├── optimize_threshold.py
+├── prepare_external_dataset_v2.py
+├── prepare_training_data.py
+├── prepare_training_data_v2.py
+├── train_models.py
+├── validate_features.py
+└── verify_external_model_compatibility.py
 ```
-Research and training scripts are individual files maintained at the repository root; they are grouped conceptually in the responsibility table below.
-
-
 
 ### 13.1 Main directory responsibilities
-
-
 
 | Directory or file | Responsibility |
 |---|---|
 | `webapp/` | Django application and project configuration |
-| `webapp/scanner/` | URL scanning views, database model, templates, and ML service |
+| `webapp/config/` | Django settings, URL configuration, and application server entry points |
+| `webapp/scanner/` | URL scanning views, database model, templates, migrations, and separate ML service |
 | `url_analyzer/` | URL feature extraction and static indicator analysis |
-| `models/` | Trained machine-learning model bundle |
-| `tests/` | Python unit and smoke-test files |
-| `datasets/` | Local training and evaluation datasets, excluded from Git |
-| Root research scripts | Dataset preparation, training, evaluation, and model analysis |
+| `models/` | Trained V2 machine-learning model bundle |
+| `tests/` | Python unit tests and ML service smoke-test file |
+| `docs/` | Project architecture documentation |
+| Root research scripts | Dataset preparation, feature audits, comparisons, model training, threshold validation, external evaluation, and error analysis |
 | `requirements.txt` | Pinned Python dependencies |
 | `.env.example` | Example environment configuration |
 | `README.md` | Project overview, setup instructions, evaluation results, and usage documentation |
 
-
-
 ### 13.2 Repository notes
 
-
-
 - The Django management entry point is `webapp/manage.py`.
-
-- The current web application uses SQLite by default.
-
-- The trained V2 model bundle is stored in `models/`.
-
-- Dataset CSV files are excluded from the public repository.
-
-- The research scripts are maintained at the repository root.
-
-- The repository also includes earlier feature extraction and model-training code for comparison and research purposes.
+- The current web application uses SQLite by default. The local SQLite database is not tracked in Git.
+- The trained V2 model bundle is stored in `models/` and tracked in the public repository.
+- Dataset CSV files and generated research outputs are excluded from the public repository.
+- Research and training scripts are maintained individually at the repository root rather than in a dedicated source-code directory.
+- The research scripts cover dataset inspection, feature extraction audits, V1/V2 comparisons, model training, threshold selection, external evaluation, and error analysis.
+- The repository includes earlier feature extraction and model-training code for comparison and research purposes.
+- Local environment files, virtual environments, generated bytecode, and temporary backup files are not part of the tracked project structure.
