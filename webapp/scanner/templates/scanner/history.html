@@ -196,7 +196,7 @@
                     <td>
                         {% if scan.indicator_score != None %}
                             <span class="score">
-                                {{ scan.indicator_score }}/{{ scan.indicator_max_score|default:75 }}
+                                {{ scan.indicator_score }}/{{ scan.indicator_max_score|default:50 }}
                             </span>
                         {% else %}
                             {% if scan.risk_score != None %}

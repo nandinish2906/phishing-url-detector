@@ -785,7 +785,7 @@
 
                                 <td>
                                     {% if scan.indicator_score != None %}
-                                        {{ scan.indicator_score }}/{{ scan.indicator_max_score|default:75 }}
+                                        {{ scan.indicator_score }}/{{ scan.indicator_max_score|default:50 }}
                                     {% else %}
                                         Historical ML record
                                     {% endif %}
