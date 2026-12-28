@@ -298,6 +298,16 @@ The V2 feature extractor is shared by the current indicator-based scanner and th
 
 The machine-learning model expects the same feature definitions and ordering used during its training process.
 
+### 4.4 Feature Calculation and Domain Parsing
+
+The extractor uses the bundled Public Suffix List through `tldextract`. Automatic suffix-list downloads are disabled during URL analysis, avoiding a network dependency during feature extraction.
+
+Domain-related features are calculated using the normalized hostname. Internationalized domain names are converted to ASCII using IDNA before hostname validation and domain-length calculation.
+
+Character-based features, including URL length, letter and digit counts, special-character counts, and their ratios, are calculated from the original submitted URL after surrounding whitespace has been removed.
+
+For IP-address hostnames, the extractor identifies the address directly and sets the subdomain count and TLD length to zero. For domain hostnames, the Public Suffix List is used to identify the registered domain, public suffix, and subdomain count. The `TLDLength` feature represents the complete public suffix length.
+
 
 
 The older `feature_extractor.py` implementation is retained separately and should not be confused with the V2 extractor.
