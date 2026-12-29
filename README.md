@@ -375,3 +375,22 @@ Further work includes investigating machine-learning model reliability, completi
 ## Disclaimer
 
 PhishGuard is an educational cybersecurity project intended for research, learning, and demonstration purposes. It does not guarantee the detection of all phishing URLs and should not be used as the sole basis for security decisions.
+
+## Application Screenshots
+
+The following screenshots demonstrate the PhishGuard application workflow, from URL submission to analysis results and dashboard monitoring.
+
+### 1. Homepage
+![PhishGuard Homepage](docs/screenshots/01-homepage.png)
+
+### 2. URL Submission
+![URL Submission](docs/screenshots/02-url-submission.png)
+
+### 3. URL Analysis Result
+![URL Analysis Result](docs/screenshots/03-analysis-result.png)
+
+### 4. Analytics Dashboard
+![Analytics Dashboard](docs/screenshots/04-analytics-dashboard.png)
+
+### 5. Scan History
+![Scan History](docs/screenshots/05-scan-history.png)
