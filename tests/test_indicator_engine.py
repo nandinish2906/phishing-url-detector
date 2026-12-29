@@ -195,5 +195,102 @@ class IndicatorEngineTests(unittest.TestCase):
             self.analyze({"URLLength": 10**10000})
 
 
+    def test_non_dictionary_input_is_rejected(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "Features must be provided as a dictionary."
+        ):
+            analyze_url_indicators(["https://example.com"])
+
+    def test_each_required_feature_is_checked(self):
+        required_features = [
+            "URLLength",
+            "IsDomainIP",
+            "NoOfSubDomain",
+            "HasObfuscation",
+            "NoOfObfuscatedChar",
+            "NoOfQMarkInURL",
+            "NoOfEqualsInURL",
+        ]
+
+        for feature_name in required_features:
+            with self.subTest(feature=feature_name):
+                features = self.base_features.copy()
+                del features[feature_name]
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Missing required features:"
+                ):
+                    analyze_url_indicators(features)
+
+    def test_invalid_obfuscation_binary_feature_is_rejected(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "HasObfuscation must be either 0 or 1."
+        ):
+            self.analyze({"HasObfuscation": 2})
+
+    def test_fractional_obfuscation_flag_is_rejected(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "HasObfuscation must be a whole number."
+        ):
+            self.analyze({"HasObfuscation": 0.5})
+
+    def test_extra_feature_is_accepted(self):
+        features = self.base_features.copy()
+        features["UnexpectedFeature"] = 123
+
+        result = analyze_url_indicators(features)
+
+        self.assertEqual(result["score"], 0)
+
+    def test_category_transition_boundaries(self):
+        cases = [
+            (
+                {"URLLength": 250},
+                15,
+                "Limited structural warning indicators found",
+            ),
+            (
+                {"IsDomainIP": 1},
+                20,
+                "Several structural warning indicators found",
+            ),
+            (
+                {"IsDomainIP": 1, "URLLength": 250},
+                35,
+                "Several structural warning indicators found",
+            ),
+            (
+                {
+                    "IsDomainIP": 1,
+                    "URLLength": 150,
+                    "NoOfSubDomain": 3,
+                },
+                40,
+                "Multiple structural warning indicators found",
+            ),
+        ]
+
+        for changes, expected_score, expected_category in cases:
+            with self.subTest(score=expected_score):
+                result = self.analyze(changes)
+
+                self.assertEqual(result["score"], expected_score)
+                self.assertEqual(result["category"], expected_category)
+
+    def test_inconsistent_obfuscation_features_are_rejected(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "Obfuscation features are inconsistent."
+        ):
+            self.analyze({
+                "HasObfuscation": 0,
+                "NoOfObfuscatedChar": 5,
+            })
+
+
 if __name__ == "__main__":
     unittest.main()

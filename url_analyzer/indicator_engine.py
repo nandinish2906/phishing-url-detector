@@ -78,6 +78,15 @@ def analyze_url_indicators(features):
     if values["HasObfuscation"] not in (0, 1):
         raise ValueError("HasObfuscation must be either 0 or 1.")
 
+    if (
+        values["HasObfuscation"] == 0
+        and values["NoOfObfuscatedChar"] > 0
+    ) or (
+        values["HasObfuscation"] == 1
+        and values["NoOfObfuscatedChar"] == 0
+    ):
+        raise ValueError("Obfuscation features are inconsistent.")
+
     indicators = []
     score = 0
 

@@ -80,6 +80,9 @@ The service:
 
 **This service is separate from the current homepage indicator-analysis workflow.**
 
+
+For a detailed explanation of the application architecture, components, data flow, validation, and testing limitations, see [Architecture Documentation](docs/architecture.md).
+
 ## Technology Stack
 
 | Area | Technologies |
@@ -97,6 +100,9 @@ The service:
 
 ```text
 PhishGuard/
+|
+|-- docs/
+|   `-- architecture.md
 |
 |-- models/
 |   `-- phishing_model_bundle_v2.joblib
@@ -206,6 +212,8 @@ Never commit the real `.env` file or share its secret key.
 python .\webapp\manage.py migrate
 ```
 
+The application uses SQLite by default. Running migrations creates the local database file automatically. Existing scan history is specific to each local database and is not included in a fresh clone.
+
 ### 6. Run the development server
 
 ```powershell
@@ -230,7 +238,7 @@ python .\webapp\manage.py test scanner -v 2
 python -m unittest discover -s tests -v
 ```
 
-In the latest verified local test run, 25 Django tests and 39 Python unit tests passed.
+In the latest verified local test run, 25 Django application tests and 68 Python unit tests passed, for a total of 93 passing tests.
 
 ## Machine-Learning Development
 
